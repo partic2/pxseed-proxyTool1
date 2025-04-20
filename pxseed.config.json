@@ -1,0 +1,32 @@
+{
+  "name": "partic2/proxyTool1",
+  "loaders": [
+    {
+      "name": "copyFiles",
+      "include": [
+        "assets/**/*"
+      ]
+    },
+    {
+      "name": "typescript"
+    }
+  ],
+  "options": {
+    "partic2/packageManager/registry": {
+      "webui": {
+        "entry": "partic2/proxyTool1/index",
+        "label": "partic2/proxyTool1"
+      },
+      "dependencies": [
+        "npm:ssh2",
+        "npm:http-mitm-proxy"
+      ],
+      "repositories": {
+        "partic2": [
+          "https://gitee.com/partic/pxseed-${subname}.git",
+          "https://github.com/partic2/pxseed-${subname}.git"
+        ]
+      }
+    }
+  }
+}
