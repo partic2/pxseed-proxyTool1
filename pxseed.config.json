@@ -9,6 +9,11 @@
     },
     {
       "name": "typescript"
+    },{
+      "name":"ensure",
+      "packages":["partic2/CodeRunner"]
+    },{
+      "name":"pxseedjs:partic2/CodeRunner/pxseedLoader.addAsyncHookPxseedLoader"
     }
   ],
   "options": {
