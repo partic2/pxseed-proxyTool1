@@ -42,6 +42,7 @@ export class MitmConfig{
   }
   saveToPlain():MitmPlainConfig{
     return {
+      name:this.name,
       sslCaDir:this.sslCaDir,
       host:this.host,
       port:this.port,
@@ -113,6 +114,7 @@ export class MitmProxy2{
     this.cfg.loadFromPlain(plainConfig)
   }
   async start(){
+    await this.ensureKeyFile();
     await new Promise<void>((resolve,reject)=>{
       this.prx.listen({
         sslCaDir:this.cfg.sslCaDir,
@@ -141,7 +143,7 @@ export let registered:Array<MitmProxy2>=[]
 
 
 export async function saveConfig(configs:MitmPlainConfig[]){
-  for(let t1=registered.length;t1<configs.length;t1++){
+  for(let t1=configs.length;t1<registered.length;t1++){
     registered[t1].stop();
   }
   registered.splice(configs.length,registered.length-configs.length);
@@ -161,6 +163,24 @@ export async function saveConfig(configs:MitmPlainConfig[]){
 
 export async function getConfig(){
   return registered.map((v1)=>v1.cfg.saveToPlain());
+}
+
+export async function startMitmProxy(name:string){
+  for(let t1 of registered){
+    if(t1.cfg.name===name){
+      t1.start();
+      break;
+    }
+  }
+}
+
+export async function stopMitmProxy(name:string){
+  for(let t1 of registered){
+    if(t1.cfg.name===name){
+      t1.stop();
+      break;
+    }
+  }
 }
 
 let inited=new future<void>();
