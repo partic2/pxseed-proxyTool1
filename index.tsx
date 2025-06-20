@@ -5,14 +5,16 @@ import { future, requirejs } from 'partic2/jsutils1/base';
 import { GetJsEntry } from 'partic2/jsutils1/webutils';
 import { DomRootComponent, ReactRefEx, ReactRender, css } from 'partic2/pComponentUi/domui';
 import { JsonForm } from 'partic2/pComponentUi/input';
-import { CodeContextShell,RunCodeContextExtend } from 'partic2/CodeRunner/CodeContext'
-import {createExtendRemoteFrom, importRemoteModule} from 'partic2/CodeRunner/RemoteCodeContext'
 import {} from 'partic2/CodeRunner/RemoteCodeContext'
-import { ServerHostWorker1RpcName } from '../pxprpcClient/registry';
+import { getPersistentRegistered, importRemoteModule, ServerHostWorker1RpcName } from 'partic2/pxprpcClient/registry';
+import { Singleton } from 'partic2/CodeRunner/jsutils2';
 const __name__=requirejs.getLocalRequireModule(require);
 
-let serverContext=createExtendRemoteFrom({rpcName:ServerHostWorker1RpcName});
-let mitmServ=importRemoteModule<typeof import('./mitmServ')>(serverContext,'partic2/proxyTool1/mitmServ','mitmServ');
+
+let mitmServ=new Singleton(async ()=>{
+    return await importRemoteModule<typeof import('partic2/proxyTool1/mitmServ')>(
+        await (await getPersistentRegistered(ServerHostWorker1RpcName))!.ensureConnected(),'partic2/proxyTool1/mitmServ');
+});
 
 class MitmServerManager extends React.Component<{},{started:boolean}>{
     rref={
