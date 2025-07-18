@@ -7,7 +7,12 @@ import { TjsReaderDataSource, TjsWriterDataSink } from 'partic2/tjshelper/tjsuti
 export function createReadableStreamFromReader<T>(reader:ReadableStreamDefaultReader<T>){
     return new ReadableStream({
         pull:async (ctl)=>{
-            ctl.enqueue(await reader.read())
+            let chunk=await reader.read();
+            if(!chunk.done){
+                ctl.enqueue(chunk.value)
+            }else{
+                ctl.close();
+            }
         }
     });
 }
@@ -35,6 +40,7 @@ export async function createTunnelThroughHttpProxy(target:{host:string,port:numb
     let w=wstream.getWriter();
     await w.write(utf8(`CONNECT ${target.host}:${target.port} HTTP/1.1\r\nHost: ${target.host}:${target.port}\r\n\r\n`))
     let header=utf8(await r.readUntil(utf8('\r\n\r\n')));
+    log.debug('receive proxy response:'+header);
     if(header.includes('HTTP/1.1 200')){
         log.debug(`new connection target to ${target.host}:${target.port} established.`)
         w.close=async ()=>{
@@ -59,8 +65,7 @@ export function* serveTunnelPort(port:number,tunnelFactory:()=>Promise<[Readable
             let rstream=new ReadableStream(new TjsReaderDataSource(newConn));
             let wstream=new WritableStream(new TjsWriterDataSink(newConn));
             let tunnel=yield* Task.yieldWrap(tunnelFactory())
-            rstream.pipeTo(tunnel[1],{preventClose:false});
-            tunnel[0].pipeTo(wstream);
+            Promise.any([rstream.pipeTo(tunnel[1],{preventClose:false}),tunnel[0].pipeTo(wstream)]).catch();
         }
     }finally{
         serv.close();
