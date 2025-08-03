@@ -1,6 +1,6 @@
-import {Proxy as NodeMitmProxy} from 'http-mitm-proxy'
+import {Proxy as NodeMitmProxy,OnRequestParams,OnRequestDataParams} from 'http-mitm-proxy'
 import {TaskLocalRef} from 'partic2/CodeRunner/jsutils2'
-import { GenerateRandomString, future, logger, partial, requirejs, throwIfAbortError } from 'partic2/jsutils1/base';
+import { ArrayBufferToBase64, ArrayWrap2, FormatDate, GenerateRandomString, GetCurrentTime, future, logger, partial, requirejs, throwIfAbortError } from 'partic2/jsutils1/base';
 import { GetPersistentConfig, SavePersistentConfig, defaultHttpClient, getResourceManager } from 'partic2/jsutils1/webutils';
 import https from 'https'
 import tls from 'tls'
@@ -16,10 +16,12 @@ let log=logger.getLogger(__name__);
 
 export interface MitmInternalState{
   mitmp:NodeMitmProxy,
+  log?:MitmLogMiddleware
 }
 
 export interface MitmPlainState{
-  name?:string
+  id:string
+  name:string
   sslCaDir?:string,
   host?:string,
   port?:number,
@@ -29,7 +31,8 @@ export interface MitmPlainState{
   displayOrder?:number
 }
 
-export let defaultMitmPlainState={
+export let defaultMitmPlainState:MitmPlainState={
+  id:GenerateRandomString(),
   sslCaDir:resource.getUrl('assets/sslDir'),
   host:'0.0.0.0',
   port:1180,
@@ -126,7 +129,59 @@ export async function startMitmProxy(id:string){
   sendStateChange({id});
 }
 
-
+class MitmLogMiddleware{
+  reqs:Record<string,{
+    request?:{url?:string,headers:string[],body:string[]},
+    response?:{status:[number,string],headers:string[],body:string[]},
+    beginTime?:number,
+    endTime?:number
+    sent:boolean,
+    received:boolean
+  }>={};
+  onRequest:OnRequestParams=(param,callback)=>{
+    this.reqs[param.uuid]={
+      request:{url:param.clientToProxyRequest.url,headers:param.clientToProxyRequest.rawHeaders,body:[]},
+      beginTime:GetCurrentTime().getTime(),
+      sent:false,received:false
+    }
+    callback(null);
+  }
+  onRequestData:OnRequestDataParams=(param,chunk,callback)=>{
+    let req=this.reqs[param.uuid].request!
+    req.body.push(ArrayBufferToBase64(chunk));
+    callback(null,chunk);
+  }
+  onRequestEnd:OnRequestParams=(param,callback)=>{
+    this.reqs[param.uuid].sent=true;
+    callback(null);
+  }
+  onResponse:OnRequestParams=(param,callback)=>{
+    this.reqs[param.uuid].response={
+      status:[param.serverToProxyResponse!.statusCode??0,param.serverToProxyResponse!.statusMessage??''],
+      headers:param.serverToProxyResponse!.rawHeaders,
+      body:[]
+    }
+    callback(null);
+  }
+  onResponseData:OnRequestDataParams=(param,chunk,callback)=>{
+    let req=this.reqs[param.uuid].response!
+    req.body.push(ArrayBufferToBase64(chunk));
+    callback(null,chunk);
+  }
+  onResponseEnd:OnRequestParams=(param,callback)=>{
+    this.reqs[param.uuid].received=true;
+    this.reqs[param.uuid].endTime=GetCurrentTime().getTime();
+    callback(null)
+  }
+}
+export async function setupMitmLogMiddleware(id:string){
+  if(internalState[id].log==undefined){
+    internalState[id].log=new MitmLogMiddleware();
+  }
+}
+export async function getMitmLog(id:string){
+  internalState[id].log
+}
 export async function stopMitmProxy(id:string){
   const icfg=internalState[id];
   icfg.mitmp.close();
@@ -147,17 +202,17 @@ export async function ensureInited(){
   return inited.get();
 }
 
-export async function updateConfig(newCfg:Record<string,MitmPlainState|null>){
-  for(let [k1,v1] of Object.entries(newCfg)){
-    if(v1==null){
-      await deleteConfig([k1]);
-    }else{
-      if(plainState[k1]==undefined){
-        plainState[k1]={}
-      }
-      Object.assign(plainState[k1],v1);
-    }
-  }
+export async function getAllConfig(){
+  let t2=Object.entries(plainState).map(t1=>{
+      t1[1].id=t1[0];
+      return t1[1]
+  });
+  t2.sort((t1,t2)=>t1.name.localeCompare(t2.name));
+  return t2;
+}
+
+export async function updateAllConfig(config:MitmPlainState[]){
+  plainState=Object.fromEntries(config.map(t1=>[t1.id,t1]));
 }
 
 export async function deleteConfig(id:string[]){
@@ -166,18 +221,6 @@ export async function deleteConfig(id:string[]){
       stopMitmProxy(t1);
     }
     delete plainState[t1];
-  }
-}
-
-export async function getAllConfigId(){
-  return Object.keys(plainState);
-}
-
-export async function getConfig(id?:string[]){
-  if(id!=undefined){
-    return id.map(t1=>plainState[t1]);
-  }else{
-    return plainState;
   }
 }
 
@@ -194,8 +237,8 @@ export async function sendStateChange(ev:any){
 (async ()=>{
   let allConfig=await GetPersistentConfig(__name__);
   if(allConfig.mitm==undefined || Object.keys(allConfig.mitm).length==0){
-    allConfig.mitm={[GenerateRandomString()]:defaultMitmPlainState};
+    allConfig.mitm=[defaultMitmPlainState];
   }
-  updateConfig(allConfig.mitm);
+  await updateAllConfig(allConfig.mitm);
   inited.setResult();
 })();

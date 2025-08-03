@@ -17,47 +17,19 @@ let mitmServ=new Singleton(async ()=>{
         await (await getPersistentRegistered(ServerHostWorker1RpcName))!.ensureConnected(),'partic2/proxyTool1/mitmServ');
 });
 
-class MitmServerManager extends React.Component<{},{}>{
+class MitmServerManager extends React.Component<{},{mitmList:MitmPlainState[]}>{
     rref={
         jsonForm:new ReactRefEx<JsonForm>()
     }
-    cachedAllId=new Set<string>();
     async loadRemoteData(){
         let mitmServMod=await mitmServ.get();
         await mitmServMod.ensureInited();
-        let mitmList=await mitmServMod.getConfig();
-        this.cachedAllId.clear();
-        for(let [k1,v1] of Object.entries(mitmList)){
-            (v1 as any).__id=k1;
-            this.cachedAllId.add(k1);
-        }
-        let mitmArr=Array.from(Object.values(mitmList));
-        mitmArr.sort((a,b)=>a.name!.localeCompare(b.name!));
-        let form=await this.rref.jsonForm.waitValid();
-        form.value=mitmArr;
+        let mitmList=await mitmServMod.getAllConfig();
+        this.setState({mitmList:mitmList})
     }
     async saveRemoteData(){
-        let mitmServMod=await mitmServ.get();
-        let form=await this.rref.jsonForm.waitValid();
-        let mitmArr=form.value;
-        let mitmList:Record<string,MitmPlainState|null>={};
-
-        for(let t1 of mitmArr){
-            if(t1.__id==undefined){
-                t1.__id=GenerateRandomString();
-            }
-            mitmList[t1.__id]=t1;
-            delete t1.__id;
-        }
-
-        for(let t1 of this.cachedAllId){
-            if(mitmList[t1]===undefined){
-                mitmList[t1]=null;
-            }
-            this.cachedAllId.delete(t1);
-        }
-
-        await mitmServMod.updateConfig(mitmList);
+        let mitmServMod=await mitmServ.get();       
+        await mitmServMod.updateAllConfig(this.state.mitmList);
         await mitmServMod.saveConfig();
     }
     async startMitmProxy(id:string){
@@ -102,13 +74,13 @@ class MitmServerManager extends React.Component<{},{}>{
                     ['running',{type:'boolean'}],
                     ['oper1',{type:'button',subbtn:['start','stop'],onClick:async (parent,btn)=>{
                         if(btn=='start'){
-                            await this.startMitmProxy((parent as any).__id);
+                            await this.startMitmProxy((parent as any).id);
                         }else if(btn=='stop'){
-                            await this.stopMitmProxy((parent as any).__id);
+                            await this.stopMitmProxy((parent as any).id);
                         }
                     }}],
                 ]}
-            }}/>
+            }} value={this.state.mitmList} onChange={(newValue)=>{this.setState({mitmList:newValue})}}/>
             <div className={css.flexRow}>
                 <a href="javascript:;" style={{textAlign:'center',flexGrow:'1'}} onClick={()=>this.saveRemoteData()}>Save</a>
                 <a href="javascript:;" style={{textAlign:'center',flexGrow:'1'}} onClick={()=>this.loadRemoteData()}>Reload</a>
