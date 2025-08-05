@@ -31,12 +31,12 @@ function utf8(input:string|Uint8Array){
     }
 }
 
-export async function createTunnelThroughHttpProxy(target:{host:string,port:number},proxy:{host:string,port:number}):Promise<[ReadableStream<Uint8Array>,WritableStream<Uint8Array>]> {
-    let tjs=await buildTjs();
-    let conn = await tjs.connect('tcp',proxy.host,proxy.port) as tjs.Connection;
-    log.debug('proxy connected');
-    let r=new ExtendStreamReader(new ReadableStream<Uint8Array>(new TjsReaderDataSource(conn)).getReader());
-    let wstream=new WritableStream(new TjsWriterDataSink(conn));
+type Tunnel=[ReadableStream<Uint8Array>,WritableStream<Uint8Array>]
+
+export async function createTunnelThroughHttpProxy(target:{host:string,port:number},proxy:()=>Promise<Tunnel>):Promise<Tunnel> {
+    let conn=await proxy();
+    let r=new ExtendStreamReader(conn[0].getReader());
+    let wstream=conn[1];
     let w=wstream.getWriter();
     await w.write(utf8(`CONNECT ${target.host}:${target.port} HTTP/1.1\r\nHost: ${target.host}:${target.port}\r\n\r\n`))
     let header=utf8(await r.readUntil(utf8('\r\n\r\n')));
@@ -44,19 +44,27 @@ export async function createTunnelThroughHttpProxy(target:{host:string,port:numb
     if(header.includes('HTTP/1.1 200')){
         log.debug(`new connection target to ${target.host}:${target.port} established.`)
         w.close=async ()=>{
-            conn.close()
+            w.close()
         }
         w.releaseLock();
         return [createReadableStreamFromReader(r),wstream];
     }else{
         log.debug('connect proxy failed.');
-        conn.close();
+        w.close()
         let err=new Error('Connect proxy failed');
         throw err;
     }
 }
 
-export function* serveTunnelPort(port:number,tunnelFactory:()=>Promise<[ReadableStream<Uint8Array>,WritableStream<Uint8Array>]>){
+export async function createTunnelDirect(target:{host:string,port:number}):Promise<Tunnel>{
+    let tjs=await buildTjs();
+    let conn = await tjs.connect('tcp',target.host,target.port) as tjs.Connection;
+    let r=new ReadableStream(new TjsReaderDataSource(conn));
+    let w=new WritableStream(new TjsWriterDataSink(conn));
+    return [r,w]
+} 
+
+export function* serveTunnelPort(port:number,tunnelFactory:()=>Promise<Tunnel>){
     let tjs=yield* Task.yieldWrap(buildTjs());
     let serv=(yield* Task.yieldWrap(tjs.listen('tcp','0.0.0.0',port))) as tjs.Listener
     try{
