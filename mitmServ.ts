@@ -74,8 +74,14 @@ class MitmHttpsAgent extends https.Agent{
       if(tr.test(opt.host??'')){
         opt.lookup=(hostname,opt2,cb)=>{
           dohQuery(hostname).then((result)=>{
-            cb(null,result,4);
+            log.info(`dns result for ${hostname}:${result}`)
+            if(opt2.all){
+              cb(null,[{address:result,family:4}]);
+            }else{
+              cb(null,result,4);
+            }
           }).catch((err)=>{
+            log.warning(`dns failed for ${hostname}`);
             cb(err,[]);
           })
         }
@@ -211,8 +217,15 @@ export async function getAllConfig(){
   return t2;
 }
 
-export async function updateAllConfig(config:MitmPlainState[]){
-  plainState=Object.fromEntries(config.map(t1=>[t1.id,t1]));
+export async function updateAllConfig(config:MitmPlainState[]|Record<string,MitmPlainState>){
+  if(config instanceof Array){
+    plainState=Object.fromEntries(config.map(t1=>[t1.id,t1]));
+  }else{
+    plainState={...config}
+    for(let t1 in plainState){
+      plainState[t1].id=t1;
+    }
+  }
 }
 
 export async function deleteConfig(id:string[]){
@@ -235,10 +248,16 @@ export async function sendStateChange(ev:any){
 }
 
 (async ()=>{
-  let allConfig=await GetPersistentConfig(__name__);
-  if(allConfig.mitm==undefined || Object.keys(allConfig.mitm).length==0){
-    allConfig.mitm=[defaultMitmPlainState];
+  try{
+    let allConfig=await GetPersistentConfig(__name__);
+    if(allConfig.mitm==undefined || Object.keys(allConfig.mitm).length==0){
+      await updateAllConfig([defaultMitmPlainState]);
+    }else{
+      await updateAllConfig(allConfig.mitm);
+    }
+    inited.setResult();
+  }catch(err:any){
+    inited.setException(err);
   }
-  await updateAllConfig(allConfig.mitm);
-  inited.setResult();
+  
 })();
