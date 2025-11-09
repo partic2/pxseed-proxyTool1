@@ -20,7 +20,8 @@
     "partic2/packageManager/registry": {
       "webui": {
         "entry": "partic2/proxyTool1/index",
-        "label": "partic2/proxyTool1"
+        "label": "proxyTool1",
+        "icon":"/partic2/pxseedMedia1/icons/globe.svg"
       },
       "dependencies": [
         "npm:ssh2",

@@ -14,7 +14,7 @@ export let dohServer=new TaskLocalRef<Array<string>>([
     if(cachedDohResult[servername]!=undefined){
       return cachedDohResult[servername]
     }
-    for(let dohUrl of dohServer.get()){
+    for(let dohUrl of dohServer.get()!){
       try{
         const url = `${dohUrl}?name=${encodeURIComponent(servername)}&type=A`;
         const response = await defaultHttpClient.fetch(url);
