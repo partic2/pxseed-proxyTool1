@@ -13,8 +13,8 @@ const __name__=requirejs.getLocalRequireModule(require);
 
 
 let mitmServ=new Singleton(async ()=>{
-    return await importRemoteModule<typeof import('partic2/proxyTool1/mitmServ')>(
-        await (await getPersistentRegistered(ServerHostWorker1RpcName))!.ensureConnected(),'partic2/proxyTool1/mitmServ');
+    return await importRemoteModule(
+        await (await getPersistentRegistered(ServerHostWorker1RpcName))!.ensureConnected(),'partic2/proxyTool1/mitmServ') as typeof import('partic2/proxyTool1/mitmServ');
 });
 
 class MitmServerManager extends React.Component<{},{mitmList:MitmPlainState[]}>{

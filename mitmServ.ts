@@ -53,7 +53,7 @@ class MitmHttpsAgent extends https.Agent{
     this.hideSni=(plainState[id].hideSni??[]).map(t1=>new RegExp(t1));
     this.useDoh=(plainState[id].useDoh??[]).map(t1=>new RegExp(t1));
   };
-  createConnection(port:any, host:any, options:any) {
+  createConnection(port:any, host:any, options?:any) {
     if (port !== null && typeof port === 'object') {
       options = port;
     } else if (host !== null && typeof host === 'object') {
