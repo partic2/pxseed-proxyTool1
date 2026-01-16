@@ -3,7 +3,6 @@ import * as React from 'preact'
 import { GenerateRandomString, Task, assert, future, requirejs } from 'partic2/jsutils1/base';
 import { GetJsEntry,path } from 'partic2/jsutils1/webutils';
 import { DomRootComponent, ReactRefEx, ReactRender, css } from 'partic2/pComponentUi/domui';
-import { JsonForm } from 'partic2/pComponentUi/input';
 import {} from 'partic2/CodeRunner/RemoteCodeContext'
 import { getPersistentRegistered, importRemoteModule, ServerHostWorker1RpcName } from 'partic2/pxprpcClient/registry';
 import {openWorkspaceWithProfile} from 'partic2/JsNotebook/workspace'
