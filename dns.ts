@@ -4,9 +4,7 @@ import { throwIfAbortError } from "partic2/jsutils1/base";
 
 
 
-export let dohServer=new TaskLocalRef<Array<string>>([
-    'https://45.90.28.28/resolve'
-  ]);
+export let dohServer=new TaskLocalRef<Array<string>>();
   
   let cachedDohResult:Record<string,string>={}
   
@@ -14,7 +12,7 @@ export let dohServer=new TaskLocalRef<Array<string>>([
     if(cachedDohResult[servername]!=undefined){
       return cachedDohResult[servername]
     }
-    for(let dohUrl of dohServer.get()!){
+    for(let dohUrl of dohServer.get()??['https://45.90.28.28/resolve']){
       try{
         const url = `${dohUrl}?name=${encodeURIComponent(servername)}&type=A`;
         const response = await defaultHttpClient.fetch(url);
