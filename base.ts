@@ -1,7 +1,9 @@
 
 import { buildTjs } from "partic2/tjshelper/tjsbuilder";
 import { TjsReaderDataSource, TjsWriterDataSink } from "../tjshelper/tjsutil";
-import { Task } from "partic2/jsutils1/base";
+import { future, logger, requirejs, Task } from "partic2/jsutils1/base";
+
+let __name__=requirejs.getLocalRequireModule(require)
 
 export type Tunnel=[ReadableStream<Uint8Array>,WritableStream<Uint8Array>]
 
@@ -31,12 +33,19 @@ export async function createTcpTunnelDirectly(target:{host:string,port:number}):
     return [r,w]
 } 
 
+let log1=logger.getLogger(__name__);
+
 export async function serveTunnelOnPort(config:{
     port:number,tunnelFactory:()=>Promise<Tunnel>
 }){
     let {port,tunnelFactory}=config;
     let tjs=await buildTjs();
-    let serv=await tjs.listen('tcp','0.0.0.0',port) as tjs.Listener
+    let serv=await tjs.listen('tcp','0.0.0.0',port) as tjs.Listener;
+    let abortSignal=Task.getAbortSignal();
+    const onAbort=()=>serv.close();
+    if(abortSignal!=undefined){
+        abortSignal.addEventListener('abort',onAbort);
+    }
     try{
         while(true){
             let newConn=await serv.accept();
@@ -47,7 +56,12 @@ export async function serveTunnelOnPort(config:{
                 tunnel[0].pipeTo(wstream,{signal:Task.getAbortSignal()})]).catch(()=>{});
         }
     }finally{
-        serv.close();
+        log1.info('accept loop exited.');
+        if(abortSignal!=undefined){
+            abortSignal.removeEventListener('abort',onAbort);
+        }
+        try{serv.close();}catch(err){};
+        log1.info('cleanup done.');
     }
 }
 

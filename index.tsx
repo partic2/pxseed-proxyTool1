@@ -15,13 +15,9 @@ export async function main(args:string){
     if(args=='webui'){
         let workspace=await openWorkspaceWithProfile.openJSNotebookFirstProfileWorkspace({
             defaultRpc:ServerHostWorker1RpcName,
-            defaultStartupScript:`await (await import('partic2/proxyTool1/mitmServ')).initNotebookEnviron(_ENV)`,
+            defaultStartupScript:`await (await import('partic2/proxyTool1/server')).initNotebookEnviron(_ENV)`,
             notebookDirectory:path.join(__name__,'..','notebook'),
-            sampleCode:[`p1=new MitmHttpProxy()
-p1.useDohFor(/^.*\.?github\.com$/)
-p1.hideSniFor(/.*/)
-p1.start()
-autoClosable.mitmProxy=p1`,`p1.running`,`p1.stop()`]
+            sampleCode:[``]
         });
         workspace.title='proxyTool1'
         await workspace.start();
