@@ -49,11 +49,22 @@ export async function serveTunnelOnPort(config:{
     try{
         while(true){
             let newConn=await serv.accept();
-            let rstream=new ReadableStream(new TjsReaderDataSource(newConn));
-            let wstream=new WritableStream(new TjsWriterDataSink(newConn));
-            let tunnel=await tunnelFactory();
-            Promise.race([rstream.pipeTo(tunnel[1],{signal:Task.getAbortSignal()}),
-                tunnel[0].pipeTo(wstream,{signal:Task.getAbortSignal()})]).catch(()=>{});
+            (async ()=>{
+                let finalCb=new Array<()=>void>();
+                try{
+                    let rstream=new ReadableStream(new TjsReaderDataSource(newConn));
+                    let wstream=new WritableStream(new TjsWriterDataSink(newConn));
+                    finalCb.push(()=>wstream.close());
+                    let tunnel=await tunnelFactory();
+                    finalCb.push(()=>tunnel[1].close())
+                    await Promise.race([rstream.pipeTo(tunnel[1],{signal:Task.getAbortSignal()}),
+                        tunnel[0].pipeTo(wstream,{signal:Task.getAbortSignal()})]).catch(()=>{});
+                }catch(err){
+                }finally{
+                    finalCb.forEach(t1=>t1());
+                }
+            })();
+            
         }
     }finally{
         log1.info('accept loop exited.');
