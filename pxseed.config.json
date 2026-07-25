@@ -16,7 +16,7 @@
       "name":"pxseedjs:partic2/CodeRunner/pxseedLoader.addAsyncHookPxseedLoader"
     }
   ],
-  "options": {
+  "extra": {
     "partic2/packageManager/registry": {
       "webui": {
         "entry": "partic2/proxyTool1/index",
