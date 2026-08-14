@@ -9,19 +9,32 @@
     },
     {
       "name": "typescript"
-    },{
-      "name":"ensure",
-      "packages":["partic2/CodeRunner"]
-    },{
-      "name":"pxseedjs:partic2/CodeRunner/pxseedLoader.addAsyncHookPxseedLoader"
+    },
+    {
+      "name": "ensure",
+      "packages": [
+        "partic2/CodeRunner"
+      ]
+    },
+    {
+      "name": "pxseedjs:partic2/CodeRunner/pxseedLoader.addAsyncHookPxseedLoader"
     }
   ],
+  "clean": {
+    "include": [
+      "**/*.js",
+      "assets/**/*"
+    ],
+    "excludeRegexp": [
+      "^data/"
+    ]
+  },
   "extra": {
     "partic2/packageManager/registry": {
       "webui": {
         "entry": "partic2/proxyTool1/index",
         "label": "proxyTool1",
-        "icon":"/partic2/pxseedMedia1/icons/globe.svg"
+        "icon": "/partic2/pxseedMedia1/icons/globe.svg"
       },
       "dependencies": [
         "npm:ssh2",
