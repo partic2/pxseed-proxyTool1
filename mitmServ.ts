@@ -1,6 +1,7 @@
-import {Proxy as NodeMitmProxy,OnRequestParams,OnRequestDataParams} from 'http-mitm-proxy'
+//NODE.JS Only.
+import {Proxy as NodeMitmProxy,OnRequestParams,OnRequestDataParams} from './assets/prebuilt/http-mitm-proxy'
 import {TaskLocalRef} from 'partic2/CodeRunner/jsutils2'
-import { ArrayBufferToBase64, ArrayWrap2, FormatDate, GenerateRandomString, GetCurrentTime, clone, future, logger, partial, requirejs, throwIfAbortError } from 'partic2/jsutils1/base';
+import { ArrayBufferToBase64, ArrayWrap2, FormatDate, GenerateRandomString, GetCurrentTime, clone, future, logger, requirejs, throwIfAbortError } from 'partic2/jsutils1/base';
 import { GetPersistentConfig, SavePersistentConfig, defaultHttpClient, getResourceManager, getWWWRoot } from 'partic2/jsutils1/webutils';
 import https from 'https'
 import tls from 'tls'
@@ -13,6 +14,7 @@ import { TaskLocalEnv } from 'partic2/CodeRunner/CodeContext';
 const __name__=requirejs.getLocalRequireModule(require);
 let resource=getResourceManager(__name__)
 let log=logger.getLogger(__name__);
+
 
 
 export interface MitmPlainState{
