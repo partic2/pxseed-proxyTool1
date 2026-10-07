@@ -68,14 +68,12 @@ class MitmHttpsAgent extends https.Agent{
       if(tr.test(opt.host??'')){
         opt.lookup=(hostname,opt2,cb)=>{
           dohQuery(hostname).then((result)=>{
-            log.info(`dns result for ${hostname}:${result}`)
             if(opt2.all){
               cb(null,[{address:result,family:4}]);
             }else{
               cb(null,result,4);
             }
           }).catch((err)=>{
-            log.warning(`dns failed for ${hostname}`);
             cb(err,[]);
           })
         }

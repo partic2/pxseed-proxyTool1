@@ -1,7 +1,12 @@
-define(['./async2', 'net', 'http', 'https', 'fs', 'path', './ws', 'url', './semaphore', './node-forge2', './mkdirp', 'events', './uuid', 'zlib', 'tls', 'crypto', 'stream', 'buffer', 'util','partic2/jsutils1/base'], 
-(function (async, require$$3, require$$2, require$$1, require$$0, require$$0$1, ws, require$$7, semaphore, nodeForge, mkdirp, require$$0$2, uuid, require$$0$3, require$$4, require$$1$1, require$$0$4, require$$0$5, require$$2$1,base1) { 'use strict';
+define(['./async2', 'net', 'http', 'https', 'fs', 'path', './ws', 'url', './semaphore', './node-forge2', './mkdirp', 'events', './uuid', 'zlib', 'tls', 'crypto', 'stream', 'buffer', 'util'], 
+(function (async, require$$3, require$$2, require$$1, require$$0, require$$0$1, ws, require$$7, semaphore, nodeForge, mkdirp, require$$0$2, uuid, require$$0$3, require$$4, require$$1$1, require$$0$4, require$$0$5, require$$2$1) { 'use strict';
 
-	let console=base1.logger.getLogger('partic2/proxyTool1/assets/prebuilt/http-mitm-proxy')
+	let console={
+		debug:function(){},
+		info:function(){},
+		warn:function(){},
+		error:function(){}
+	}
     var dist = {};
 
     var proxy = {};
@@ -1603,6 +1608,7 @@ define(['./async2', 'net', 'http', 'https', 'fs', 'path', './ws', 'url', './sema
 
     var distExports = requireDist();
     var index = /*@__PURE__*/async.getDefaultExportFromCjs(distExports);
+	index.console=console;
 
     return index;
 
