@@ -108,15 +108,15 @@ export class HttpProxyServer extends ProxyServer{
                     tunnel[1].close().catch(()=>{});
                     serverTunnel![1].close().catch(()=>{});
                 }).catch((err)=>{
-                    log.warning(err.message,err.stack);
+                    log.warn(err.message,err.stack);
                 });
             }else{
                 reader.unshiftBuffer(utf8conv(line1));
-                this.plainHttpServer.serve({r:reader,w:writer}).catch((err)=>log.warning(err,err.stack));
+                this.plainHttpServer.serve({r:reader,w:writer}).catch((err)=>log.warn(err,err.stack));
             }
         }catch(err:any){
             throwIfAbortError(err);
-            log.warning(err.message,err.stack);
+            log.warn(err.message,err.stack);
             let errorMessage=utf8conv(err.string+err.stack);
             try{
                 await writer.write(utf8conv(`HTTP/1.1 502 Proxy Error\r\nContent-Length:${errorMessage.length}\r\n\r\n`));
