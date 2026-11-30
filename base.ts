@@ -98,20 +98,33 @@ export class TjsProxyClient extends ProxyClient<typeof tjs>{
 }
 
 export abstract class ProxyServer{
-    abstract handleClient(tunnel:Tunnel):Promise<void>;
+    abstract handleClient(tunnel:Tunnel,abortSignal?:AbortSignal):Promise<void>;
     makeConnection:{connect(target:ProxyConnectTarget):Promise<Tunnel>}=new TjsProxyClient();
-    async serveOnPort(config:{port:number}){
+    async serveOnPort(config:{port:number,host?:string}){
         let tjs=await buildTjs();
-        let serv=await tjs.listen('tcp','0.0.0.0',config.port) as tjs.Listener
+        let serv=await tjs.listen('tcp',config.host??'127.0.0.1',config.port) as tjs.Listener
+        let abortSignal=Task.getAbortSignal();
+        const onAbort=()=>serv.close();
+        if(abortSignal!=undefined)abortSignal.addEventListener('abort',onAbort);
         try{
-            while(true){
+            while(!(abortSignal?.aborted??false)){
                 let newConn=await serv.accept();
                 let rstream=new ReadableStream(new TjsReaderDataSource(newConn));
                 let wstream=new WritableStream(new TjsWriterDataSink(newConn));
-                await this.handleClient([rstream,wstream]);
+                //Handle each connection concurrently, a slow or idle client must not block the accept loop.
+                (async ()=>{
+                    try{
+                        await this.handleClient([rstream,wstream],abortSignal);
+                    }catch(err:any){
+                        if(err?.name!=='AbortError')log1.warn('handleClient error:',err?.message,err?.stack);
+                    }
+                })();
             }
         }finally{
-            serv.close();
+            log1.info('accept loop exited.');
+            if(abortSignal!=undefined)abortSignal.removeEventListener('abort',onAbort);
+            try{serv.close();}catch(err){};
+            log1.info('cleanup done.');
         }
     }
 }
