@@ -39,7 +39,6 @@
       },
       "dependencies": [
         "npm:ssh2",
-        "npm:http-mitm-proxy",
         "npm:@types/node-forge"
       ],
       "repositories": {
