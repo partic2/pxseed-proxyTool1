@@ -13,12 +13,13 @@ export async function initNotebookEnviron(env?:any){
   let dns=await import('./dns');
   let httpp=await import('./httpp');
   let socks5=await import('./socks5');
+  let wsproxy=await import('./wsproxy');
   let tjseasyapi=await import('partic2/JsNotebook/tjseasyapi');
-  let mitmServ4Node={};
+  let mitmServ4Node=undefined;
   try{
     mitmServ4Node=await import('./mitmServ')
   }catch(err){
     requirejs.undef('partic2/proxyTool1/mitmServ');
   }
-  Object.assign(env,{base,dns,httpp,socks5,tjseasyapi,mitmServ4Node})
+  Object.assign(env,{base,dns,httpp,socks5,wsproxy,tjseasyapi,mitmServ4Node})
 }
