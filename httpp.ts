@@ -9,6 +9,8 @@ let __name__=requirejs.getLocalRequireModule(require);
 let log=logger.getLogger(__name__)
 
 export class HttpProxyClient extends ProxyClient<()=>Promise<Tunnel>>{
+    //Optional value of 'Proxy-Authorization' request header, e.g. 'Basic xxxx'.
+    proxyAuthorization:string|null=null;
     async connect(target: ProxyConnectTarget): Promise<Tunnel> {
         assert(this.proxyServer!=null);
         let ptun=await this.proxyServer();
@@ -24,7 +26,8 @@ export class HttpProxyClient extends ProxyClient<()=>Promise<Tunnel>>{
         }
         try{
             await writer.write(utf8conv(`CONNECT ${host}:${target.port} HTTP/1.1\r\n` +
-            `Host: ${host}:${target.port}\r\n`))
+            `Host: ${host}:${target.port}\r\n` +
+            (this.proxyAuthorization!=null?`Proxy-Authorization: ${this.proxyAuthorization}\r\n`:'')))
             await writer.write(utf8conv('\r\n'));
             let linebreak=utf8conv('\r\n');
             let line=utf8conv(await reader.readUntil(linebreak));
