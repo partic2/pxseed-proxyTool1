@@ -128,21 +128,20 @@ async function relayWebSocketTunnel(ws: WebSocketServerConnection, tunnel: Tunne
 export class WebSocketProxyServer extends ProxyServer {
     //When not null, a client must provide the same value in url query 'key'.
     key: string | null = null;
-    protected httpServer = new HttpServer();
+    protected httpServer?:HttpServer
     constructor(key?: string) {
         super();
         if (key != undefined) this.key = key;
-        this.httpServer.onwebsocket = this.onwebsocket;
     }
     protected checkKey(url: string) {
         if (this.key === null) return true;
         return (GetUrlQueryVariable2(url, 'key') ?? '') === this.key;
     }
     //Mount this to HttpServer.onwebsocket, or SimpleHttpServerRouter.setHandler(path,{websocket:server.onwebsocket}).
-    onwebsocket = async (ctl: {
+    async websocket(ctl: {
         request: Request
         accept: () => Promise<WebSocketServerConnection>
-    }) => {
+    }){
         if (!this.checkKey(ctl.request.url)) {
             log.warn('WebSocket proxy request rejected: invalid key');
             //Return without accept() so the client gets a handshake error instead of a hanging connection.
@@ -175,6 +174,10 @@ export class WebSocketProxyServer extends ProxyServer {
     }
     //Let ProxyServer.serveOnPort expose this proxy on a dedicated http port.
     async handleClient(tunnel: Tunnel, abortSignal?: AbortSignal): Promise<void> {
+        if(this.httpServer==undefined){
+            this.httpServer=new HttpServer();
+            this.httpServer.onwebsocket=(ctl)=>this.websocket(ctl);
+        }
         let reader = new ExtendStreamReader(tunnel[0].getReader());
         let writer = tunnel[1].getWriter();
         const onAbort = () => {
