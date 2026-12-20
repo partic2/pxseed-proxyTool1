@@ -1,5 +1,6 @@
 {
   "name": "partic2/proxyTool1",
+  "description": "Proxy toolkit implementing HTTP CONNECT, SOCKS5, WebSocket, and pxprpc-tunneled proxy clients/servers, direct TCP tunnel creation and serving, DNS-over-HTTPS, and a MITM HTTP proxy for notebook use.",
   "loaders": [
     {
       "name": "copyFiles",
